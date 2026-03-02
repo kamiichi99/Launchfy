@@ -1,6 +1,7 @@
 import Foundation
 import AppKit
 import SwiftData
+import UniformTypeIdentifiers
 
 struct FolderInfo: Identifiable, Equatable {
     // Cache for rendered folder icons to avoid re-drawing on every access
@@ -16,7 +17,7 @@ struct FolderInfo: Identifiable, Equatable {
     // Fast placeholder to avoid blocking UI while real icon is rendered
     private static func placeholderFolderIcon(of side: CGFloat) -> NSImage {
         let normalizedSide = max(16, side)
-        let base = NSImage(named: NSImage.folderName) ?? NSWorkspace.shared.icon(forFileType: NSFileTypeForHFSTypeCode(OSType(kGenericFolderIcon)))
+        let base = NSImage(named: NSImage.folderName) ?? NSWorkspace.shared.icon(for: .folder)
         // Resize to exact requested side
         let size = NSSize(width: normalizedSide, height: normalizedSide)
         let img = NSImage(size: size)
@@ -63,7 +64,7 @@ struct FolderInfo: Identifiable, Equatable {
         let placeholder = Self.placeholderFolderIcon(of: normalizedSide)
         Self.iconCache.setObject(placeholder, forKey: key)
         // Render real icon asynchronously to avoid blocking the click/open action
-        DispatchQueue.main.async { [apps, id] in
+        DispatchQueue.main.async { [id] in
             // Recompute and overwrite with the final rendered icon
             let rendered = self.renderFolderIcon(side: normalizedSide)
             Self.iconCache.setObject(rendered, forKey: key)

@@ -105,28 +105,28 @@ struct FolderView: View {
                 }
             }
         }
-        .onChange(of: isTextFieldFocused) { focused in
+        .onChange(of: isTextFieldFocused) { oldFocused, focused in
             if !focused && isEditingName {
                 finishEditing()
             }
         }
-        .onChange(of: folder.apps) {
+        .onChange(of: folder.apps) { _, _ in
             clampSelection()
             // Removed forceRefreshTrigger = UUID()
         }
-        .onChange(of: folder.name) {
+        .onChange(of: folder.name) { _, _ in
             // 监听文件夹名称变化，确保界面立即更新
             if !isEditingName {
                 folderName = folder.name
                 // Removed forceRefreshTrigger = UUID()
             }
         }
-        .onChange(of: appStore.folderUpdateTrigger) {
+        .onChange(of: appStore.folderUpdateTrigger) { _, _ in
             // Removed forceRefreshTrigger = UUID()
             // 触发视图重新渲染
             folderName = folder.name
         }
-        .onChange(of: appStore.gridRefreshTrigger) {
+        .onChange(of: appStore.gridRefreshTrigger) { _, _ in
             // Removed forceRefreshTrigger = UUID()
             // 触发视图重新渲染
             folderName = folder.name

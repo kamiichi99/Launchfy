@@ -1,13 +1,13 @@
-import SwiftUI
 import Foundation
 import Combine
 
-struct GitHubRelease: Decodable {
+struct GitHubRelease: Decodable, Sendable {
     let tag_name: String
     let html_url: String
 }
 
-class Updater: ObservableObject {
+@MainActor
+final class Updater: ObservableObject {
     static let shared = Updater()
     
     private let owner = "ggkevinnnn"
@@ -19,17 +19,15 @@ class Updater: ObservableObject {
     @Published var alertURL: URL? = nil
     
     func checkForUpdate() {
-        guard let url = URL(string: "https://api.github.com/repos/\(owner)/\(repo)/releases/latest") else { return }
-        
-        URLSession.shared.dataTask(with: url) { data, _, _ in
-            guard let data = data,
-                  let release = try? JSONDecoder().decode(GitHubRelease.self, from: data) else {
-                return
-            }
+        Task {
+            guard let url = URL(string: "https://api.github.com/repos/\(owner)/\(repo)/releases/latest") else { return }
             
-            let currentVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.0.0"
-            
-            DispatchQueue.main.async {
+            do {
+                let (data, _) = try await URLSession.shared.data(from: url)
+                let release = try JSONDecoder().decode(GitHubRelease.self, from: data)
+                
+                let currentVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.0.0"
+                
                 if self.isVersion(release.tag_name, greaterThan: currentVersion) {
                     // 有新版本
                     self.alertTitle = NSLocalizedString("FoundNewVersion", comment: "Found New Version: ") + "\(release.tag_name)"
@@ -42,8 +40,10 @@ class Updater: ObservableObject {
                     self.alertURL = nil
                 }
                 self.showAlert = true
+            } catch {
+                print("Failed to fetch release: \(error)")
             }
-        }.resume()
+        }
     }
     
     /// 从左到右比较版本号
